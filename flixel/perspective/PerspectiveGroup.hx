@@ -32,22 +32,28 @@ class PerspectiveGroup extends FlxTypedSpriteGroup<PerspectiveObject> implements
 	
 	override public function update(elapsed:Float)
 	{
-		forEach(obj ->
+		if (useGroupAngle)
 		{
-			if (useGroupAngle)
-				obj.groupOrigin.set(groupOrigin.x, groupOrigin.y);
-			else
-				obj.groupOrigin.set((originZ.x /* + groupOrigin.x*/) + findMinX(), (originZ.y /* + groupOrigin.y*/) + findMinY());
-			// if (gobj?.members != null)
-			// 	gobj.groupOrigin.set(originZ.x + groupOrigin.x, originZ.y + groupOrigin.y);
-			// FUCK idk how to handle group origin
-		});
-		// if (useGroupAngle)
-		// 	forEach(obj ->
-		// 	{
-		// 		obj.groupAngles.set_x((angleX * FlxAngle.TO_RAD + (useGroupAngle ? groupAngles.x : 0)));
-		// 		obj.groupAngles.set_y((angleY * FlxAngle.TO_RAD + (useGroupAngle ? groupAngles.y : 0)));
-		// 	});
+			final gx = groupOrigin.x;
+			final gy = groupOrigin.y;
+			for (i in 0...length)
+			{
+				final obj = members[i];
+				if (obj != null)
+					obj.groupOrigin.set(gx, gy);
+			}
+		}
+		else
+		{
+			final gx = originZ.x + findMinX();
+			final gy = originZ.y + findMinY();
+			for (i in 0...length)
+			{
+				final obj = members[i];
+				if (obj != null)
+					obj.groupOrigin.set(gx, gy);
+			}
+		}
 		super.update(elapsed);
 	}
 	
@@ -78,58 +84,87 @@ class PerspectiveGroup extends FlxTypedSpriteGroup<PerspectiveObject> implements
 	
 	public function set_z(value:Float):Float
 	{
-		forEach(obj -> obj.set_groupZ(value /*+ (useGroupAngle ? groupZ : 0))*/));
+		for (i in 0...length)
+		{
+			final obj = members[i];
+			if (obj != null)
+				obj.set_groupZ(value);
+		}
 		
 		return z = value;
 	}
 	
 	public function set_groupZ(value:Float):Float
 	{
-		forEach(obj -> obj.set_z(z + (useGroupAngle ? value : 0)));
+		for (i in 0...length)
+		{
+			final obj = members[i];
+			if (obj != null)
+				obj.set_z(z + (useGroupAngle ? value : 0));
+		}
 		return groupZ = value;
 	}
 	
 	public function set_fov(value:Float):Float
 	{
-		forEach(obj -> obj.set_fov(value));
+		for (i in 0...length)
+		{
+			final obj = members[i];
+			if (obj != null)
+				obj.set_fov(value);
+		}
 		return fov = value;
 	}
 	
 	private function set_angleX(value:Float):Float
 	{
-		forEach(obj ->
+		for (i in 0...length)
 		{
+			final obj = members[i];
+			if (obj == null) continue;
 			var gobj:PerspectiveGroup = cast obj;
 			if (gobj?.members != null)
 				gobj.set_angleX(value);
 			else
-				obj.groupAngles.set_x((value * FlxAngle.TO_RAD /*+ (useGroupAngle ? groupAngles.x : 0)*/));
-		});
+				obj.groupAngles.set_x((value * FlxAngle.TO_RAD));
+		}
 		return angleX = value;
 	}
 	
 	private function set_angleY(value:Float):Float
 	{
-		forEach(obj ->
+		for (i in 0...length)
 		{
+			final obj = members[i];
+			if (obj == null) continue;
 			var gobj:PerspectiveGroup = cast obj;
 			if (gobj?.members != null)
 				gobj.set_angleY(value);
 			else
-				obj.groupAngles.set_y((value * FlxAngle.TO_RAD /*+ (useGroupAngle ? groupAngles.y : 0)*/));
-		});
+				obj.groupAngles.set_y((value * FlxAngle.TO_RAD));
+		}
 		return angleY = value;
 	}
 	
 	public function set_depthColor(value:FlxColor):FlxColor
 	{
-		forEach(obj -> obj.set_depthColor(value));
+		for (i in 0...length)
+		{
+			final obj = members[i];
+			if (obj != null)
+				obj.set_depthColor(value);
+		}
 		return depthColor = value;
 	}
 	
 	public function set_useDepthColor(value:Bool):Bool
 	{
-		forEach(obj -> obj.set_useDepthColor(value));
+		for (i in 0...length)
+		{
+			final obj = members[i];
+			if (obj != null)
+				obj.set_useDepthColor(value);
+		}
 		return useDepthColor = value;
 	}
 	

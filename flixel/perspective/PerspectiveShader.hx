@@ -15,33 +15,18 @@ class PerspectiveShader extends FlxShader
 		uniform float angleY;
 		uniform float zCoord;
 		uniform float fov;
+		uniform float zn;
+		uniform mat4 rotation;
+		uniform mat4 groupRotation;
 
 		uniform vec3 centerOffset; // important for centering the origin!!
 		varying vec2 vTexCoord;
 		varying float vDepth;
 
 		uniform bool invertY;
-
-		mat4 rotate3D(float x, float y) {
-			float yShift = 1.0;
-			if (invertY)
-				yShift = -1.0;
-			return mat4(
-			  1.0, 0.0, 0.0, 0.0,
-			  0.0, cos(x * yShift), -sin(x * yShift), 0.0,
-			  0.0, sin(x), cos(x), 0.0,
-			  0.0, 0.0, 0.0, 1.0
-			) * mat4(cos(y), 0.0, sin(y), 0.0,
-			  0.0, 1.0, 0.0, 0.0,
-			  -sin(y), 0.0, cos(y), 0.0,
-			  0.0, 0.0, 0.0, 1.0
-			);
-		}
 	')
 	@:glVertexBody('
 		#pragma body
-		float zn = 1.0 / tan(fov / 2.0);
-
 		mat4 projection = mat4(
 		  zn, 0.0, 0.0, 0.0,
 		  0.0, zn, 0.0, 0.0,
@@ -68,7 +53,7 @@ class PerspectiveShader extends FlxShader
 		); // thanks to checkmate50 on discord for helping me on this!!
 
 		gl_Position.z = zCoord + centerOffset.z;
-		gl_Position = projection * (translateNegZ * (rotate3D(angleX, angleY) * (translateZ * gl_Position)));
+		gl_Position = projection * (translateNegZ * (rotation * (translateZ * gl_Position)));
 		gl_Position.z -= centerOffset.z;
 		gl_Position.w = gl_Position.z;
 		gl_Position.xy -= normalizedOffset.xy * gl_Position.w;
@@ -76,7 +61,7 @@ class PerspectiveShader extends FlxShader
 		if (groupedAngle) {
 			vec4 normalizedGrpOffset = openfl_Matrix * vec4(groupOffset, 0.0, 0.0);
 			gl_Position.xy += normalizedGrpOffset.xy;
-			gl_Position = translateNegZ * (rotate3D(groupAngle.x, groupAngle.y) * (translateZ * gl_Position));
+			gl_Position = translateNegZ * (groupRotation * (translateZ * gl_Position));
 			gl_Position.w = gl_Position.z;
 			gl_Position.xy -= normalizedGrpOffset.xy * gl_Position.w;
 		}
@@ -118,6 +103,7 @@ class PerspectiveShader extends FlxShader
 		super();
 		data.zCoord.value = [1];
 		data.fov.value = [Math.PI / 2];
+		data.zn.value = [1.0];
 		data.angleY.value = [0];
 		data.angleX.value = [0];
 		data.groupAngle.value = [0, 0];
@@ -127,6 +113,28 @@ class PerspectiveShader extends FlxShader
 		data.useDepthColor.value = [false];
 		data.groupedAngle.value = [false];
 		data.invertY.value = [false];
+		data.rotation.value = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+		data.groupRotation.value = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+	}
+	
+	/**
+	 * Computes the rotation matrix equivalent to the old per-vertex `rotate3D(x, y)`
+	 * in column-major order and writes it into `out`.
+	 */
+	public static function computeRotation(out:Array<Float>, angleX:Float, angleY:Float, invertY:Bool):Array<Float>
+	{
+		final yShift = invertY ? -1.0 : 1.0;
+		final cx = Math.cos(angleX);
+		final sx = Math.sin(angleX);
+		final cxShift = Math.cos(angleX * yShift);
+		final sxShift = Math.sin(angleX * yShift);
+		final cy = Math.cos(angleY);
+		final sy = Math.sin(angleY);
+		out[0] = cy; out[1] = sx * sy; out[2] = cx * sy; out[3] = 0.0;
+		out[4] = 0.0; out[5] = cxShift; out[6] = -sxShift; out[7] = 0.0;
+		out[8] = -sy; out[9] = sx * cy; out[10] = cx * cy; out[11] = 0.0;
+		out[12] = 0.0; out[13] = 0.0; out[14] = 0.0; out[15] = 1.0;
+		return out;
 	}
 }
 

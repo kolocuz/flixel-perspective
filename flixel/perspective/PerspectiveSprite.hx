@@ -26,10 +26,17 @@ class PerspectiveSprite extends FlxSprite implements IPerspectiveSprite
 	public var useDepthColor(default, set):Bool = false;
 	public var depthColor(default, set):FlxColor = 0xFF000000;
 	
+	var _centerOffset:Array<Float> = [0, 0, 0];
+	var _groupOffset:Array<Float> = [0, 0];
+	var _groupAngle:Array<Float> = [0, 0];
+	
 	public function new(X:Float = 0, Y:Float = 0, Z:Float = 0, ?SimpleGraphic:FlxGraphicAsset)
 	{
 		super(X, Y, SimpleGraphic);
 		shader = new PerspectiveShader();
+		shader.data.centerOffset.value = _centerOffset;
+		shader.data.groupOffset.value = _groupOffset;
+		shader.data.groupAngle.value = _groupAngle;
 		z = Z;
 		fov = 90;
 		angleX = 0;
@@ -55,13 +62,15 @@ class PerspectiveSprite extends FlxSprite implements IPerspectiveSprite
 	
 	override public function drawComplex(camera:FlxCamera)
 	{
-		shader.data.centerOffset.value = [
-			FlxG.width / 2 - originZ.x - x,
-			FlxG.height / 2 - originZ.y - y,
-			originZ.z / gameDepth
-		]; // it's better to do this in drawComplex than overriding a bunch of functions
-		shader.data.groupOffset.value = [FlxG.width / 2 - groupOrigin.x, FlxG.height / 2 - groupOrigin.y];
-		shader.data.groupAngle.value = [groupAngles.x, groupAngles.y];
+		_centerOffset[0] = FlxG.width / 2 - originZ.x - x;
+		_centerOffset[1] = FlxG.height / 2 - originZ.y - y;
+		_centerOffset[2] = originZ.z / gameDepth;
+		_groupOffset[0] = FlxG.width / 2 - groupOrigin.x;
+		_groupOffset[1] = FlxG.height / 2 - groupOrigin.y;
+		_groupAngle[0] = groupAngles.x;
+		_groupAngle[1] = groupAngles.y;
+		if (useGroupAngle)
+			PerspectiveShader.computeRotation(shader.data.groupRotation.value, groupAngles.x, groupAngles.y, shader.data.invertY.value[0]);
 		super.drawComplex(camera);
 	}
 	
@@ -89,20 +98,31 @@ class PerspectiveSprite extends FlxSprite implements IPerspectiveSprite
 	
 	public function set_fov(fov:Float):Float
 	{
-		this.shader.data.fov.value = [fov * Math.PI / 180];
+		final fovRad = fov * Math.PI / 180;
+		this.shader.data.fov.value = [fovRad];
+		this.shader.data.zn.value = [1 / Math.tan(fovRad / 2)];
 		return this.fov = fov;
 	}
 	
 	public function set_angleX(angleX:Float):Float
 	{
 		this.shader.data.angleX.value = [angleX * Math.PI / 180];
-		return this.angleX = angleX;
+		this.angleX = angleX;
+		updateRotation();
+		return angleX;
 	}
 	
 	public function set_angleY(angleY:Float):Float
 	{
 		this.shader.data.angleY.value = [angleY * Math.PI / 180];
-		return this.angleY = angleY;
+		this.angleY = angleY;
+		updateRotation();
+		return angleY;
+	}
+	
+	function updateRotation():Void
+	{
+		PerspectiveShader.computeRotation(shader.data.rotation.value, angleX * Math.PI / 180, angleY * Math.PI / 180, shader.data.invertY.value[0]);
 	}
 	
 	public function set_useGroupAngle(v:Bool):Bool
